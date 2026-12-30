@@ -1,0 +1,117 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>群組</title>
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#8fb0d3,#1d2a3a);--ink:light-dark(#1c1f23,#edf1f5);--dim:light-dark(#3f5670,#a3b4c7);--bar:light-dark(#fff,#141b24);--line:light-dark(#e3e6ea,#2b3746);--bub:light-dark(#fff,#2b3a4c);--mine:light-dark(#8fe36f,#2f7d3f);--ok:light-dark(#1b8a3f,#5fd487);--at:light-dark(#1c5fb8,#8fc1ff);--field:light-dark(#f2f4f6,#212c39);--mute:light-dark(#66727f,#93a1b1)}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}[hidden]{display:none!important}
+body{display:flex;flex-direction:column;height:100dvh;background:var(--sky);color:var(--ink);font:16px/1.55 "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+header{background:var(--bar);padding:10px 18px 9px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;font-weight:600;margin:0 0 7px}h1 small{font-weight:400;color:var(--mute);font-size:15px;margin-left:5px}
+button,select{font:inherit;font-size:14px;border-radius:9px;padding:6px 13px;border:1px solid var(--line);background:var(--bar);color:var(--ink);cursor:pointer;white-space:nowrap;min-height:38px}
+.go{background:#1a8a3d;border-color:#1a8a3d;color:#fff;font-weight:600}
+.ps{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none}
+.p{display:flex;align-items:center;gap:7px;background:none;border:0;padding:2px;font-size:13px;line-height:1.25;text-align:left;flex:none}
+.p img{width:34px;height:34px;border-radius:50%;object-fit:cover}.p em{display:block;font-style:normal;font-size:13px;color:var(--ok)}.p.off,.p.off em{color:var(--mute)}.p.off img{filter:grayscale(1);opacity:.55}
+#note{background:light-dark(#fff4d6,#4a3b12);color:light-dark(#5a4300,#ffe7a8);padding:8px 18px;font-size:14px}
+main{flex:1;overflow-y:auto;padding:14px 16px 10px;overscroll-behavior:contain}.in{max-width:860px;margin:0 auto;display:flex;flex-direction:column}
+.m{display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 9px;margin-top:12px}.m>img{width:40px;height:40px;border-radius:50%;object-fit:cover;grid-row:1/3}
+.n{font-size:13px;color:var(--dim);margin-bottom:3px;justify-self:start}.w{display:flex;align-items:flex-end;gap:6px}
+.b{background:var(--bub);padding:8px 13px;border-radius:5px 18px 18px 18px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.b u{text-decoration:none;color:var(--at);font-weight:600}time,.rd{font-size:13px;color:var(--dim);white-space:nowrap;line-height:1.3}
+.same{margin-top:4px}.same>img{visibility:hidden;height:1px}.same .n{display:none}
+.me{justify-content:flex-end;margin-top:12px}.me .b{background:var(--mine);border-radius:18px 5px 18px 18px}
+.s{align-self:center;background:rgba(30,48,72,.5);color:#fff;font-size:13px;border-radius:16px;padding:3px 13px;margin-top:12px;max-width:88%;text-align:center}
+#busy{max-width:860px;width:100%;margin:0 auto;min-height:24px;font-size:13px;color:var(--dim)}
+footer{background:var(--bar);border-top:1px solid var(--line);padding:10px 16px 13px}form{max-width:860px;margin:0 auto;position:relative}
+textarea{width:100%;resize:none;border:0;background:var(--field);color:var(--ink);border-radius:18px;padding:10px 15px;font:inherit;display:block}
+:focus-visible{outline:2px solid var(--at);outline-offset:1px}
+.r{display:flex;align-items:center;gap:9px;margin-top:8px}.r span{flex:1;font-size:13px;color:var(--mute)}
+#pick{position:absolute;bottom:100%;left:6px;background:var(--bar);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px #0003;overflow:hidden;margin-bottom:6px;z-index:2}#pick button{display:flex;align-items:center;gap:9px;width:100%;border:0;border-radius:0;padding:7px 18px 7px 10px;min-height:44px}#pick button:hover,#pick .cur{background:var(--field)}#pick img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.tap{cursor:pointer}.n.tap:hover,u.tap:hover{text-decoration:underline}
+.c{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:min(78%,600px)}.me .c{align-items:flex-end}
+.x{display:flex;flex-direction:column;align-items:flex-start;flex:none}.me .x{align-items:flex-end}.k{display:flex;align-items:flex-end;gap:6px;max-width:100%}.k>:not(.x){min-width:0}
+.back{border:0;background:none;padding:0 5px;margin:0 -5px;min-height:24px;font-size:13px;color:var(--dim)}.back:hover{text-decoration:underline}
+@media(hover:hover){.back{opacity:0}.w:hover .back,.back:focus-visible{opacity:1}}
+.q{display:block;max-width:100%;min-height:0;padding:5px 11px;border:0;border-left:3px solid var(--at);border-radius:4px 10px 10px 4px;background:var(--bar);color:var(--mute);font-size:13px;line-height:1.45;text-align:left;white-space:normal;overflow-wrap:anywhere}.q b,#re b{display:block;color:var(--at);font-weight:600}
+.hit .b,.hit .pic,.hit .doc{outline:3px solid var(--at);outline-offset:2px}
+.pic{display:grid;place-items:center;padding:0;border:0;min-width:96px;min-height:96px;border-radius:14px;overflow:hidden;background:var(--bar);color:var(--mute);font-size:13px;white-space:normal}.pic img{display:block;max-width:100%;max-height:300px;object-fit:contain}
+.doc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 11px;align-items:center;max-width:100%;padding:9px 14px;border-radius:14px;background:var(--bub);text-align:left;white-space:normal}.doc b{grid-row:1/3;font-size:13px;color:var(--at)}.doc span{overflow-wrap:anywhere;line-height:1.4}.doc em{font-style:normal;font-size:13px;color:var(--mute)}
+#re,.one{display:flex;align-items:center;gap:9px;background:var(--field);border-radius:10px;padding:4px 4px 4px 11px;font-size:14px;line-height:1.4;margin-bottom:6px}#re{border-left:3px solid var(--at)}#re span,.one span{flex:1;overflow-wrap:anywhere}#fs{max-height:32vh;overflow-y:auto}.one img{width:38px;height:38px;border-radius:7px;object-fit:cover}.no{border:0;background:none;min-width:44px;min-height:44px;padding:0;font-size:20px;color:var(--mute)}
+#big{position:fixed;inset:0;z-index:9;display:grid;place-items:center;border:0;border-radius:0;background:rgba(0,0,0,.88);padding:16px;cursor:zoom-out}#big img{max-width:100%;max-height:calc(100dvh - 32px);object-fit:contain}
+body.drop footer{outline:3px dashed var(--at);outline-offset:-6px}
+@media(max-width:600px){header{padding:9px 12px}.ps{gap:13px}main{padding:8px 10px}.r span{display:none}.r{gap:6px}.r button,.r select{padding:6px 10px}.r .go{margin-left:auto}footer{padding:9px 10px 11px}}
+</style></head><body>
+<header><h1><span id="title"></span><small id="count"></small></h1><div class="ps" id="ps"></div></header>
+<div id="note" role="status" hidden></div>
+<main id="main"><div class="in" id="list"></div></main>
+<div style="padding:0 16px"><div id="busy" aria-live="polite"></div></div>
+<footer><form id="f"><div id="pick" hidden></div><div id="re" hidden></div><div id="fs" hidden></div><textarea id="t" rows="2" placeholder="輸入訊息，打@可以指定誰回" aria-label="訊息"></textarea>
+<div class="r"><button type="button" id="add">照片、檔案</button><input type="file" id="file" multiple hidden><span>沒有@誰，在線上的都會回</span><select id="n" aria-label="聊幾輪"><option value="1">1輪</option><option value="2" selected>2輪</option><option value="3">3輪</option><option value="5">5輪</option></select><button type="button" id="a">讓大家自己聊</button><button class="go">送出</button></div></form></footer>
+<script>
+const I=__INFO__,$=i=>document.getElementById(i),T=$("t"),HD={"Content-Type":"application/json","X-Key":I.key};
+let N=[],MS=[],AT=/(?!)/,PS={},sig="",last=0,prev="",day="",auto=false,mine=[],byI=new Map(),cur=0,opts=[],re=null,files=[],stay=0;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},btn=(c,x,f)=>{const b=el("button",c,x);b.type="button";b.onclick=f;return b};
+const cut=(s,n)=>{s=String(s).replace(/\*\*/g,"").replace(/\s+/g," ");return s.length>n?s.slice(0,n)+"…":s},size=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+/* 沒放頭像的，就畫一隻貓給他 */
+const FUR=["#2f3136","#d98a3d","#8d949c","#b9855a","#5f6f8a","#c9a66b"];
+const cat=(n,c)=>{const f=/^#[0-9a-f]{3,8}$/i.test(c)?c:FUR[[...n].reduce((s,x)=>s+x.codePointAt(0),0)%FUR.length];return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#f4e7cf"/><path d="M17 45 20 15 36 27h8L60 15l3 30z" fill="${f}"/><ellipse cx="40" cy="47" rx="26" ry="23" fill="${f}"/><path d="m24 22 2 10 7-4zM56 22l-2 10-7-4z" fill="#eaa9a0"/><ellipse cx="30" cy="45" rx="5" ry="6" fill="#ffe27a"/><ellipse cx="50" cy="45" rx="5" ry="6" fill="#ffe27a"/><ellipse cx="30" cy="45" rx="2" ry="5" fill="#1c1f23"/><ellipse cx="50" cy="45" rx="2" ry="5" fill="#1c1f23"/><ellipse cx="40" cy="58" rx="10" ry="7" fill="#fff"/><path d="m37 53h6l-3 4z" fill="#d9776c"/><path d="M40 57v2m0 0q-3 4-6 1m6-1q3 4 6 1" stroke="#1c1f23" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`)};
+const pic=n=>{const m=MS.find(m=>m.name===n)||{},i=el("img");i.alt="";i.src=cat(n,m.color);if(m.face)blob("/face?who="+encodeURIComponent(n)).then(u=>i.src=u).catch(()=>{});return i};
+const URLS={},blob=p=>URLS[p]??=fetch(p,{headers:HD}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{delete URLS[p];throw e});
+async function post(p,b){try{const r=await fetch(p,{method:"POST",headers:HD,body:JSON.stringify(b)});return{ok:r.ok,...await r.json()}}catch(e){return{ok:false,error:"連不上群組，字還在，等一下再送。"}}}
+function tip(t){$("note").hidden=!t;$("note").textContent=t||"";stay=t?Date.now()+8000:0}
+function call(n){if(!T.value.includes("@"+n)){const c=T.selectionStart,a=T.value.slice(0,c),h=a+(a&&!/\s$/.test(a)?" ":"")+"@"+n+" ";T.value=h+T.value.slice(c).replace(/^ /,"");T.setSelectionRange(h.length,h.length)}T.focus()}
+const tap=(e,n)=>{e.classList.add("tap");e.title="@"+n;e.onclick=()=>call(n);return e};
+function people(title){document.title=$("title").textContent=title;N=MS.map(m=>m.name);$("count").textContent="("+(N.length+1)+")";PS={};$("ps").replaceChildren();
+ for(const n of N){const s=el("span","",n),e=el("em"),b=btn("p",null,()=>call(n));b.title="@"+n;s.append(e);b.append(pic(n),s);$("ps").append(b);PS[n]=[b,e]}
+ AT=N.length?new RegExp("([@＠](?:"+[...N].sort((a,b)=>b.length-a.length).map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+"))"):/(?!)/}
+
+/* ── 一則訊息 ── */
+function body(x){const b=el("div","b");x.split(AT).forEach((s,i)=>{if(i%2)return b.append(N.includes(s.slice(1))?tap(el("u","",s),s.slice(1)):s);s.split(/\*\*([^*\n]+)\*\*/).forEach((y,j)=>b.append(j%2?el("strong","",y):y))});return b}
+function att(x){if(!x.pic){const b=btn("doc",null,async()=>{try{const a=el("a");a.href=await blob("/file/"+x.id);a.download=x.name;a.click()}catch(e){tip("這個檔案讀不到。")}});b.title="下載"+x.name;b.append(el("b","",x.name.includes(".")?x.name.split(".").pop().toUpperCase().slice(0,5):"檔案"),el("span","",x.name),el("em","",size(x.size)));return b}
+ const i=el("img"),b=btn("pic","照片",()=>{if(!i.src)return;const v=btn("",null,()=>v.remove()),p=el("img");v.id="big";v.setAttribute("aria-label","關掉照片");p.src=i.src;p.alt=x.name;v.append(p);v.onkeydown=e=>{if(e.key==="Escape")v.remove()};document.body.append(v);v.focus()});
+ i.alt=x.name;blob("/file/"+x.id).then(u=>{i.src=u;b.replaceChildren(i)}).catch(()=>b.textContent="照片讀不到");return b}
+function cell(m){const c=el("div","c");if(m.re){const q=btn("q",null,()=>{const t=byI.get(m.re.i);if(!t)return;stick=false;t.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});t.classList.add("hit");setTimeout(()=>t.classList.remove("hit"),1600)});q.append(el("b","",m.re.who===I.me?"你":m.re.who),cut(m.re.text,50));c.append(q)}
+ for(const x of m.files||[])c.append(att(x));if(m.text)c.append(body(m.text));return c}
+function side(c,x,m,me){if(!m.re)return me?[x,c]:[c,x];const k=el("div","k"),b=c.lastChild;c.append(k);k.append(...(me?[x,b]:[b,x]));return [c]} /* 有引用時，時間貼著自己那句，不貼著引用框 */
+function put(m){if(m.kind==="skip")return;const L=$("list"),[d,h]=m.t.split(" ");if(d!==day){day=d;prev="";L.append(el("div","s",+d.slice(5,7)+"月"+ +d.slice(8)+"日"))}
+ if(m.kind==="sys"){L.append(el("div","s",m.text));prev="";return}
+ const x=el("div","x"),back=btn("back","回覆",()=>reply(m)),w=el("div","w");back.setAttribute("aria-label","回覆"+m.who+"這句");x.append(back);let row=w;
+ if(m.who===I.me){const rd=el("div","rd");x.append(rd,el("time","",h.slice(0,5)));w.className="w me";w.append(...side(cell(m),x,m,true));mine.push([m.i,rd])}
+ else{x.append(el("time","",h.slice(0,5)));w.append(...side(cell(m),x,m,false));row=el("div","m"+(prev===m.who?" same":""));row.append(tap(pic(m.who),m.who),tap(el("div","n",m.who),m.who),w)}
+ L.append(row);byI.set(m.i,row);prev=m.who}
+
+/* ── 收訊息。自己往上捲就停在那裡，送出一定回到最下面 ── */
+let stick=true,top0=0,hand=0;const M=$("main"),bottom=()=>{if(stick)M.scrollTop=M.scrollHeight};
+for(const k of ["wheel","touchmove","pointerdown","keydown"])M.addEventListener(k,()=>hand=Date.now(),{passive:true}); /* 自己捲的才算，視窗變大變小不算 */
+M.tabIndex=-1;M.addEventListener("scroll",()=>{const y=M.scrollTop;if(M.scrollHeight-y-M.clientHeight<60)stick=true;else if(y<top0-2&&Date.now()-hand<3000)stick=false;top0=y},{passive:true});
+{const ro=new ResizeObserver(bottom);ro.observe(M);ro.observe($("list"))}
+async function poll(){try{const r=await fetch("/messages?after="+last,{headers:HD});if(!r.ok)throw 0;const d=await r.json(),g=JSON.stringify([d.title,d.members.map(m=>[m.name,m.color,m.face])]);MS=d.members;if(g!==sig){sig=g;people(d.title)}
+ for(const m of d.msgs){put(m);last=m.i}
+ for(const m of MS){const [b,e]=PS[m.name];b.classList.toggle("off",m.status!=="on");e.textContent={on:"在線上",rest:"休息中",off:"離線"}[m.status]}
+ for(const [i,rd] of mine.slice(-30)){const k=N.filter(n=>d.seen[n]>=i&&d.since[n]<i).length;rd.textContent=k?"已讀 "+k:""}
+ auto=d.auto;$("a").textContent=auto?"停下來":"讓大家自己聊";$("n").disabled=auto;$("busy").textContent=(d.busy.length?d.busy.join("、")+"正在輸入…":"")+(auto?"　還有"+d.left+"輪":"");if(Date.now()>stay)tip("")}
+ catch(e){$("note").hidden=false;$("note").textContent="連不上群組。確認那個視窗還開著，再重新整理這一頁。"}setTimeout(poll,900)}
+
+/* ── 回覆、附件 ── */
+function reply(m){re=m;tray();if(m)T.focus()}
+function tray(){const R=$("re"),F=$("fs"),no=(t,f)=>{const b=btn("no","×",f);b.setAttribute("aria-label",t);return b};R.replaceChildren();R.hidden=!re;F.replaceChildren();F.hidden=!files.length;
+ if(re){const s=el("span");s.append(el("b","","回覆"+(re.who===I.me?"自己":re.who)),cut(re.text||"（附件）",60));R.append(s,no("不回覆這句了",()=>{reply(null);T.focus()}))}
+ for(const x of files){const d=el("div","one");if(x.pic){const i=el("img");i.alt="";blob("/file/"+x.id).then(u=>i.src=u).catch(()=>{});d.append(i)}d.append(el("span","",x.wait?x.name+"（傳送中…）":x.name+"（"+size(x.size)+"）"),no("不傳"+x.name,()=>{files=files.filter(y=>y!==x);tray()}));F.append(d)}}
+/* 照片太大就先縮到長邊2000，省時間也省額度 */
+async function shrink(f){if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size<1500000)return f;try{const b=await createImageBitmap(f),k=Math.min(1,2000/Math.max(b.width,b.height)),c=el("canvas");c.width=b.width*k;c.height=b.height*k;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);const o=await new Promise(r=>c.toBlob(r,"image/jpeg",.88));return new File([o],f.name.replace(/\.[^.]*$/,"")+".jpg",{type:"image/jpeg"})}catch(e){return f}}
+async function take(fs){for(const f0 of fs){if(files.length>=9){tip("一次最多9個檔。");break}const x={wait:true,name:f0.name||"照片.png"};files.push(x);tray();
+  try{const f=await shrink(f0);if(f.size>20971520)throw"「"+cut(x.name,30)+"」超過20MB，傳不了。";let r,d;try{r=await fetch("/upload",{method:"POST",headers:{"X-Key":I.key,"X-Name":encodeURIComponent(f.name||x.name)},body:f});d=await r.json()}catch(e){throw"連不上群組，檔案沒傳成。"}if(!r.ok)throw d.error;Object.assign(x,d,{wait:false})}
+  catch(e){files=files.filter(y=>y!==x);tip(String(e))}tray()}T.focus()}
+$("add").onclick=()=>$("file").click();$("file").onchange=e=>{const l=[...e.target.files];e.target.value="";take(l)};
+T.onpaste=e=>{const l=[...e.clipboardData.files];if(l.length&&!e.clipboardData.getData("text/plain")){e.preventDefault();take(l)}};
+const hasF=e=>[...(e.dataTransfer?.types||[])].includes("Files");addEventListener("dragover",e=>{if(hasF(e)){e.preventDefault();document.body.classList.add("drop")}});addEventListener("dragleave",e=>{if(!e.relatedTarget)document.body.classList.remove("drop")});addEventListener("drop",e=>{document.body.classList.remove("drop");if(hasF(e)){e.preventDefault();take([...e.dataTransfer.files])}});
+
+/* ── 送出、打字、@名單 ── */
+async function out(path,more){if(files.some(x=>x.wait))return tip("檔案還在傳，等一下再送。");const text=T.value.trim();if(path==="/send"&&!text&&!files.length)return;const d=await post(path,{text,files:files.map(x=>x.id),re:re?.i,...more});if(!d.ok)return tip(d.error);T.value="";re=null;files=[];tray();stick=true;bottom()}
+$("f").onsubmit=e=>{e.preventDefault();out("/send")};$("a").onclick=()=>auto?post("/stop",{}):out("/auto",{rounds:+$("n").value});
+function draw(){const p=$("pick");p.replaceChildren();p.hidden=!opts.length;opts.forEach((n,i)=>{const b=btn(i===cur?"cur":"");b.append(pic(n),n);b.onpointerdown=e=>{e.preventDefault();pick(n)};p.append(b)})}
+function pick(n){const c=T.selectionStart,a=T.value.slice(0,c).replace(/[@＠][^\s@＠]*$/,()=>"@"+n+" ");T.value=a+T.value.slice(c);T.setSelectionRange(a.length,a.length);opts=[];draw()}
+T.oninput=()=>{const m=/[@＠]([^\s@＠]*)$/.exec(T.value.slice(0,T.selectionStart));opts=m?N.filter(n=>n.startsWith(m[1])&&n!==m[1]):[];cur=0;draw()};T.onblur=()=>{opts=[];draw()};
+T.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;
+ if(opts.length){if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();cur=(cur+(e.key==="ArrowDown"?1:opts.length-1))%opts.length;return draw()}if(e.key==="Enter"||e.key==="Tab"){e.preventDefault();return pick(opts[cur])}if(e.key==="Escape"){opts=[];return draw()}}
+ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("f").requestSubmit()}};
+poll();
+</script></body></html>

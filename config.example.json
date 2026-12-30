@@ -1,0 +1,10 @@
+{
+  "title": "秘書喵群組",
+  "me": "我",
+  "port": 8866,
+  "rules": "用繁體中文回答。",
+  "members": [
+    {"name": "小黑", "color": "#2f3136", "about": "話少，先講結論。", "command": ["python3", "members/echo.py"]},
+    {"name": "小橘", "color": "#d98a3d", "about": "點子多，喜歡接話。", "command": ["python3", "members/echo.py"]}
+  ]
+}
