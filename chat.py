@@ -6,9 +6,11 @@
   python3 chat.py say 名字 "內容"     替沒有command的成員貼一則話
   python3 chat.py listen 名字         等到有人叫這個成員，印出要回的內容後結束
 """
-import base64, html, json, os, re, secrets, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, webbrowser, zipfile
+import base64, html, json, os, re, secrets, shutil, signal, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, webbrowser, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+import sessions
 
 HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("CHAT_DATA") or HERE / "data")
@@ -20,7 +22,10 @@ NO_QUOTA = r"usage limit|hit your .{0,20}limit|limit reached|rate limit|RESOURCE
 
 
 def load_config(path=None):
-    c = json.loads(Path(path or CONFIG).read_text(encoding="utf-8-sig"))   # Windows存檔可能多一個BOM
+    return check_config(json.loads(Path(path or CONFIG).read_text(encoding="utf-8-sig")))   # Windows存檔可能多一個BOM
+
+
+def check_config(c):
     c = {"title": "群組", "me": "我", "port": 8866, "chain": 6, "history": 20, "timeout": 240, "rules": "", "members": [], **c}
     names = [m["name"] for m in c["members"]] + [c["me"], SYS]
     if len(set(names)) != len(names): raise ValueError("名字不能重複，也不能叫「系統」")
@@ -35,18 +40,32 @@ def load_config(path=None):
     return c
 
 
+def session_of(m):
+    """這個成員接的是哪個對話。每次開新的就是空的。"""
+    return next((x for x in m.get("command") or [] if re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", x)), "")
+
+
+def app_of(m):
+    if m.get("app"): return m["app"]
+    k = " ".join(m.get("command") or [])
+    return next((v for a, v in sessions.APPS.items() if f"members/{a}.py" in k or k.split(" ")[0] == a), "") if k else ""
+
+
 class Room:
-    def __init__(self, config, data):
+    def __init__(self, config, data, path=None):
+        self.conf, self.mtime = path and Path(path), path and Path(path).stat().st_mtime_ns
         self.data = Path(data)
         self.data.mkdir(parents=True, exist_ok=True); os.chmod(self.data, 0o700)
         self.work, self.files = self.data / "work", self.data / "files"   # 成員在空的work裡跑，不會一開始就站在你的檔案旁邊
-        self.work.mkdir(exist_ok=True); self.files.mkdir(exist_ok=True)
+        self.keep = self.data / "sessions"          # 分身的編號
+        for d in (self.work, self.files, self.keep): d.mkdir(exist_ok=True)
         self.log, self.restf, self.key = self.data / "messages.jsonl", self.data / "rest.json", read_key(self.data)
         self.lock = threading.RLock(); self.news = threading.Condition(self.lock)
         self.msgs, self.seen, self.since, self.turn = [], {}, {}, {}
         self.busy, self.alive, self.mail, self.procs, self.halted = set(), {}, {}, {}, set()
-        self.rest = read_json(self.restf, {})
+        self.rest, self.members = read_json(self.restf, {}), {}
         self.auto, self.chain = {"on": False, "stop": False, "left": 0}, 0
+        self.look = (0, set())
         if self.log.exists():
             for line in self.log.read_text(encoding="utf-8").splitlines():
                 try: self.msgs.append(json.loads(line))
@@ -57,26 +76,135 @@ class Room:
     def use(self, config):
         """換上新的設定。config.json一改就會換，不必重開。"""
         with self.lock:
-            self.c, self.me = config, config["me"]
+            old, self.c, self.me = self.members, config, config["me"]
             self.members = {m["name"]: m for m in config["members"]}
             self.names = list(self.members)
             for n in self.names:
                 self.turn.setdefault(n, threading.Lock())
-                if n not in self.seen: self.seen[n] = self.since[n] = len(self.msgs)   # 加入以前的話不補回
+                if n not in old: self.seen[n] = self.since[n] = len(self.msgs)   # 加入以前的話不補回
+            gone = [p for n, p in self.procs.items() if n not in self.members]
+            self.halted.update(gone); self.news.notify_all()
+        for p in gone: stop(p)                    # 正在回的，離開了就不用回了
 
-    def watch(self, path):
+    def watch(self):
         """盯著config.json：你叫AI加人、踢人，它改這個檔就好。改壞了就先用舊的。"""
-        last = path.stat().st_mtime_ns
         while True:
             time.sleep(1)
             try:
-                now = path.stat().st_mtime_ns
-                if now == last: continue
-                last = now; old = set(self.names); self.use(load_config(path)); new = set(self.names)
-                for n in self.names:
-                    if n not in old: self.add(SYS, f"{n}加入群組。", "sys")
-                for n in sorted(old - new): self.add(SYS, f"{n}離開群組。", "sys")
+                with self.lock:
+                    now = self.conf.stat().st_mtime_ns
+                    if now == self.mtime: continue
+                    self.mtime = now; old = self.names; self.use(load_config(self.conf))
+                    self.tell([n for n in self.names if n not in old], [n for n in old if n not in self.names])
             except (OSError, ValueError, KeyError, TypeError) as e: print(f"config.json有問題，先用原本的：{e}", file=sys.stderr, flush=True)
+
+    def tell(self, came=(), left=()):
+        """一次進出好幾個，也只講一句，不洗版。"""
+        t = "，".join(x for x in ("、".join(came) + "加入群組" if came else "", "、".join(left) + "離開群組" if left else "") if x)
+        if t: self.add(SYS, t + "。", "sys")
+
+    # ── 你在畫面上組群組。改的是同一份config.json ──
+    def change(self, edit):
+        """讀設定、改、檢查、寫回去。檢查沒過就什麼都不動。呼叫前要先拿到lock。"""
+        try: c = json.loads(self.conf.read_text(encoding="utf-8-sig")); check_config(c)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError): raise ValueError("config.json壞了，先修好才能改名單")
+        got = edit(c); new = check_config(c)
+        write_file(self.conf, pretty(c)); self.mtime = self.conf.stat().st_mtime_ns
+        self.use(new)
+        return got
+
+    def copies(self): return set(read_text(self.keep / "copies.txt").split())
+
+    def choices(self, word=""):
+        """可以拉進來的：以前在群組裡的，還有這台電腦上的對話。"""
+        out = [m for m in self.c.get("out", []) if not session_of(m)]       # 踢出去的對話，照樣在下面那排找得到，不列兩次
+        used, names = {session_of(m) for m in self.members.values()}, {*self.members, *(m["name"] for m in out)}
+        return ([{"id": "", "name": m["name"], "app": app_of(m), "kind": self.kind(m), "own": not m.get("command"), "color": m.get("color", "")} for m in out if word.lower() in m["name"].lower()],
+                [x for x in sessions.find(word, self.copies()) if x["id"] not in used and x["name"] not in names])
+
+    def join(self, ids, back=()):
+        """一次拉好幾個進來。只收名單上找得到的。"""
+        found = {x["id"]: x for x in sessions.find("", self.copies())} if ids else {}
+        def edit(c):
+            got, ms, out = [], c.setdefault("members", []), c.setdefault("out", [])
+            for n in back:
+                m = next((m for m in out if m["name"] == n), None)
+                if not m: raise ValueError(f"找不到{n}，重新搜尋一次")
+                out.remove(m); m["name"] = free(c, n); ms.append(m); got.append(m)
+            for i in dict.fromkeys(ids):
+                x = found.get(i)
+                if not x: raise ValueError("有一個對話找不到了，重新搜尋一次")
+                if any(session_of(m) == i for m in ms): raise ValueError(f"{x['name']}已經在群組裡了")
+                m = next((m for m in out if session_of(m) == i), None)
+                if m: out.remove(m); m["name"] = free(c, m["name"]); ms.append(m); got.append(m); continue   # 以前來過，個性、頭像照舊
+                m = {"name": free(c, x["name"]), "history": 0, "command": ["python3", f"members/{x['app']}.py", i], **({"see": True} if x["app"] == "claude" and not x.get("more") else {}), **self.portrait(x["name"]), **x.get("more", {})}
+                ms.append(m); got.append(m)
+            if not got: raise ValueError("還沒選")
+            return got
+        with self.lock:
+            got = self.change(edit)
+            for m in got:
+                if session_of(m): (self.keep / f"{session_of(m)}.txt").unlink(missing_ok=True)   # 重新進來，分身也重開，才接得到最新的
+            self.tell([m["name"] for m in got])
+
+    def portrait(self, name):
+        """設定檔的faces是頭像資料夾，裡面有跟對話同名的圖，拉進來就用那張。"""
+        try: f = next((f for f in Path(self.c["faces"]).expanduser().iterdir() if sessions.short(f.stem) == name), None) if self.c.get("faces") else None
+        except OSError: f = None
+        return {"face": str(f)} if f else {}
+
+    def hire(self, app, d):
+        """開一個全新的，不接以前的對話。"""
+        if app not in sessions.installed(): raise ValueError("這台電腦還沒裝這個AI")
+        def edit(c):
+            m = {"name": d["name"], "command": ["python3", f"members/{app}.py"], **({"see": True} if app == "claude" else {})}
+            if d["name"] != free(c, d["name"]): raise ValueError("這個名字有人用了")
+            c.setdefault("members", []).append(self.dress(m, d))
+        with self.lock: self.change(edit); self.tell([d["name"]])
+
+    def edit(self, who, d):
+        """改名字、個性、頭像。"""
+        def edit(c):
+            m = next((m for m in c["members"] if m["name"] == who), None)
+            if not m: raise ValueError("找不到這個成員")
+            if d["name"] != who:
+                if who in self.busy: raise ValueError(f"{who}正在回話，等一下再改名字")
+                m["name"] = ""
+                if d["name"] != free(c, d["name"]): raise ValueError("這個名字有人用了")
+                m["name"] = d["name"]
+            self.dress(m, d)
+        with self.lock:
+            books = (self.seen, self.since, self.rest, self.alive)
+            had = [b.get(who) for b in books]
+            self.change(edit)
+            if d["name"] == who: return
+            for b, v in zip(books, had):
+                b.pop(who, None)
+                if v is not None: b[d["name"]] = v
+            write_file(self.restf, json.dumps(self.rest, ensure_ascii=False))
+            self.add(SYS, f"{who}改名叫{d['name']}。", "sys")
+
+    def dress(self, m, d):
+        if d.get("about"): m["about"] = d["about"]
+        else: m.pop("about", None)
+        if d.get("file"):
+            f = self.info(d["file"])
+            if not f["pic"]: raise ValueError("頭像要用照片")
+            p = self.path(f["id"]); m["face"] = p.relative_to(HERE).as_posix() if p.is_relative_to(HERE) else str(p)
+        elif d.get("color"): m["color"] = d["color"]; m.pop("face", None)
+        return m
+
+    def kick(self, who):
+        """只離開群組，原本的對話不會刪。設定留在out，之後可以再拉回來。"""
+        def edit(c):
+            m = next((m for m in c["members"] if m["name"] == who), None)
+            if not m: raise ValueError("找不到這個成員")
+            c["members"].remove(m); m["name"] = free(c, who); c.setdefault("out", []).append(m)
+        with self.lock: self.change(edit); self.tell(left=[who])
+
+    def call_it(self, title):
+        def edit(c): c["title"] = title
+        with self.lock: self.change(edit)
 
     # ── 誰在、叫到誰 ──
     def status(self, n):
@@ -124,7 +252,7 @@ class Room:
         start, self.seen[who] = self.seen[who], len(self.msgs)
         new = [m for m in self.msgs[start:] if m["kind"] == "talk" and m["who"] != who][-30:]
         if not new: return "", start, []
-        me, h = self.members[who], self.c["history"]
+        me = self.members[who]; h = me.get("history", self.c["history"])   # 接原本對話的，自己記得，不用再附
         old = [m for m in self.msgs[:start] if m["kind"] == "talk"][-h:] if h else []
         others = "、".join([self.me] + [n for n in self.names if n != who and self.status(n) == "on"])
         p = [f"這是群組聊天室，像LINE群組。你是{who}，群組裡還有{others}。"]
@@ -177,19 +305,22 @@ class Room:
         got = [{**f, "path": str(self.path(f["id"]))} for f in files if self.path(f["id"])]
         direct = [f for f in got if f["pic"] or f["path"].endswith(".pdf")] if m.get("see") else []
         first, *more = m["command"]
+        own = {} if os.name == "nt" else {"start_new_session": True}       # 自成一串，要停就整串停
         cmd = [sys.executable if first in ("python", "python3") else shutil.which(first) or first,   # Windows沒有python3，npm裝的指令也要完整路徑
                *[str(HERE / x) if x.endswith(".py") and (HERE / x).is_file() else x for x in more],
                *(["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] if direct else [])]
-        try: p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=self.work, text=True, encoding="utf-8", errors="replace",
-                                  env={**os.environ, "PYTHONIOENCODING": "utf-8", "CHAT_FILES": json.dumps(got, ensure_ascii=False)})
+        try: p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=self.work, text=True, encoding="utf-8", errors="replace", **own,
+                                  env={**os.environ, "CHAT_KEEP": str(self.keep.resolve()), "PYTHONIOENCODING": "utf-8", "CHAT_FILES": json.dumps(got, ensure_ascii=False)})
         except OSError: self.add(SYS, f"{who}的程式開不起來，檢查config.json的command。", "sys"); return False
-        with self.lock: self.procs[who] = p
+        with self.lock:
+            self.procs[who] = p
+            if self.members.get(who, {}).get("command") != m["command"]: self.halted.add(p); stop(p)   # 剛好這時候被踢出去
         try: out, err = p.communicate(with_files(text, direct) if direct else text, timeout=m.get("timeout", self.c["timeout"]))
         except subprocess.TimeoutExpired:
             stop(p); p.communicate(); self.add(SYS, f"{who}太久沒回，先不等了。", "sys"); return False
         finally:
             with self.lock: self.procs.pop(who, None)
-        if p in self.halted: self.halted.discard(p); return False      # 按了停就不貼
+        if p in self.halted: self.halted.discard(p); return False      # 按了停、離開群組，就不貼
         code, out = answer(p.returncode, out) if direct else (p.returncode, out)
         if who not in self.members: return False
         if code == 0 and out.strip(): self.reply(who, out); return True
@@ -242,7 +373,24 @@ class Room:
     def state(self, after):
         with self.lock:
             return {"title": self.c["title"], "msgs": self.msgs[after:], "busy": sorted(self.busy), "auto": self.auto["on"], "left": self.auto["left"], "seen": self.seen, "since": self.since,
-                    "members": [{"name": n, "color": m.get("color", ""), "face": bool(m.get("face")), "status": self.status(n)} for n, m in self.members.items()]}
+                    "gone": [{"name": m["name"], "color": m.get("color", ""), "face": self.face(m)} for m in self.c.get("out", [])],       # 離開的人，說過的話旁邊還是原本的頭像
+                    "members": [{"name": n, "color": m.get("color", ""), "face": self.face(m), "about": m.get("about", ""), "app": app_of(m), "kind": self.kind(m), "status": self.status(n)} for n, m in self.members.items()]}
+
+    def face(self, m):
+        """頭像檔的時間，換了照片網頁才知道要重抓。"""
+        try: return (HERE / Path(m["face"]).expanduser()).stat().st_mtime_ns // 1000000 if m.get("face") else 0
+        except OSError: return 0
+
+    def kind(self, m):
+        if m.get("kind"): return m["kind"]           # 自己寫程式接進來的，在設定檔寫明是本人還是分身
+        i = session_of(m)
+        if not i: return ""
+        return "分身" if "members/codex.py" in m["command"] or (self.keep / f"{i}.txt").exists() or i in self.opened() else "本人"
+
+    def opened(self):
+        """正開在別的視窗的，進來會是分身，還沒回第一句就要標對。五秒看一次就好。"""
+        if time.time() - self.look[0] > 5: self.look = (time.time(), sessions.open_sessions())
+        return self.look[1]
 
     # ── 附件 ──
     def path(self, i):
@@ -330,7 +478,29 @@ def back_at(why):
 def stop(p):
     """Windows的.cmd底下還有一層，要整串一起停。"""
     if os.name == "nt": subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
-    else: p.kill()
+    else:
+        try: os.killpg(p.pid, signal.SIGKILL)
+        except OSError: p.kill()
+
+
+def free(c, name):
+    """拿來當名字：去掉空白和@，跟別人一樣就加數字。"""
+    base = got = re.sub(r"[\s@＠]+", "", name)[:16] or "成員"
+    used, k = {c.get("me", "我"), SYS, *(m["name"] for m in [*c.get("members", []), *c.get("out", [])])}, 2
+    while got in used: got, k = f"{base}{k}", k + 1
+    return got
+
+
+def pretty(c):
+    """一個成員一行，你要自己改也看得懂。"""
+    j = lambda x: json.dumps(x, ensure_ascii=False)
+    rows = [f"  {j(k)}: " + ("[\n" + ",\n".join("    " + j(m) for m in v) + "\n  ]" if k in ("members", "out") and v else j(v)) for k, v in c.items()]
+    return "{\n" + ",\n".join(rows) + "\n}\n"
+
+
+def read_text(p):
+    try: return p.read_text(encoding="utf-8")
+    except OSError: return ""
 
 
 def read_json(p, other):
@@ -379,13 +549,18 @@ def handler(room, port):
                 try: a = max(0, int(q.get("after", ["0"])[0]))
                 except ValueError: a = 0
                 return self.out(200, room.state(a))
+            if path == "/choices":
+                out, got = room.choices(q.get("q", [""])[0].strip())
+                return self.out(200, {"out": out, "more": max(0, len(got) - 200), "apps": [[k, sessions.APPS[k]] for k in sessions.installed()],
+                                      "sessions": [{**{k: x[k] for k in ("id", "name", "open", "busy")}, "where": x.get("where", ""), "note": x.get("note", ""), "app": sessions.APPS[x["app"]], "time": time.strftime("%m/%d %H:%M", time.localtime(x["when"]))} for x in got[:200]]})
             who = q.get("who", [""])[0]
             try:
                 if path.startswith("/file/"):
                     f = room.info(path[6:])
                     return self.out(200, room.path(f["id"]).read_bytes(), PICS[Path(f["id"]).suffix] if f["pic"] else "application/octet-stream")
                 if path == "/face":
-                    b = (HERE / Path(room.members[who]["face"]).expanduser()).read_bytes()
+                    m = room.members.get(who) or next((m for m in room.c.get("out", []) if m["name"] == who), {})
+                    b = (HERE / Path(m["face"]).expanduser()).read_bytes()
                     return self.out(200, b, "image/png") if is_pic(b) else self.out(404, {"error": "頭像要用JPG或PNG"})
             except (ValueError, OSError, KeyError): return self.out(404, {"error": "找不到這個檔案"})
             if path == "/listen":
@@ -428,6 +603,22 @@ def handler(room, port):
                 if text or files: room.add(room.me, text, files=files)
                 threading.Thread(target=room.talk, args=(rounds,), daemon=True).start()
             elif self.path == "/stop": room.halt()
+            elif self.path in ("/join", "/hire", "/edit", "/kick", "/title"):
+                try:
+                    if not room.conf: raise ValueError("這個群組沒有config.json，改不了名單")
+                    f = {k: str(d.get(k) or "").strip() for k in ("who", "app", "name", "about", "color", "file")}
+                    if self.path in ("/hire", "/edit"):
+                        if not f["name"] or len(f["name"]) > 16 or re.search(r"[\s@＠]", f["name"]): raise ValueError("名字要一到十六個字，不能有空白或@")
+                        if not re.fullmatch(r"(#[0-9a-f]{6})?", f["color"]): raise ValueError("顏色不對")
+                        f["about"] = f["about"][:2000]
+                    if self.path == "/join": room.join([str(x) for x in d.get("ids") or []][:30], [str(x) for x in d.get("back") or []][:30])
+                    elif self.path == "/hire": room.hire(f["app"], f)
+                    elif self.path == "/edit": room.edit(f["who"], f)
+                    elif self.path == "/kick": room.kick(f["who"])
+                    elif not text: raise ValueError("名稱不能是空的")
+                    else: room.call_it(text[:40])
+                except ValueError as e: return self.out(400, {"error": str(e)})
+                except (OSError, TypeError): return self.out(400, {"error": "沒改成，再試一次"})
             elif self.path == "/say":
                 if who not in room.members or room.members[who].get("command") or not text: return self.out(400, {"error": "只有沒寫command的成員可以用say，內容也不能是空的"})
                 room.alive[who] = time.time(); room.reply(who, text)
@@ -441,15 +632,28 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = os.name != "nt"          # Windows上開著的話，點兩次會開成兩份
 
 
-def make_server(config, data, port=None):
+def make_server(config, data, port=None, path=None):
     s = Server(("127.0.0.1", config["port"] if port is None else port), BaseHTTPRequestHandler)   # 只聽本機
-    s.room = Room(config, data)
+    s.room = Room(config, data, path)
     s.RequestHandlerClass = handler(s.room, s.server_address[1])
     return s
 
 
+def door(config):
+    """這份群組開在哪個號碼。設定的號碼被別的程式佔走時，會往後找一個空的。"""
+    t = read_text(DATA / "port").strip()
+    return int(t) if t.isdigit() else config["port"]
+
+
+def mine(port):
+    """這個號碼上開著的，是不是這一份群組：鑰匙對得上才算。"""
+    q = urllib.request.Request(f"http://127.0.0.1:{port}/messages?after=999999999", headers={"X-Key": read_key(DATA)})
+    try: return urllib.request.urlopen(q, timeout=5).status == 200
+    except (OSError, ValueError): return False
+
+
 def call(config, path, body=None):
-    q = urllib.request.Request(f"http://127.0.0.1:{config['port']}{path}", None if body is None else json.dumps(body).encode(), {"X-Key": read_key(DATA), "Content-Type": "application/json"})
+    q = urllib.request.Request(f"http://127.0.0.1:{door(config)}{path}", None if body is None else json.dumps(body).encode(), {"X-Key": read_key(DATA), "Content-Type": "application/json"})
     try: return json.loads(urllib.request.urlopen(q, timeout=40).read())
     except urllib.error.HTTPError as e: sys.exit(json.loads(e.read()).get("error", "失敗"))
     except urllib.error.URLError: sys.exit("群組沒開。先跑：python3 chat.py open")
@@ -469,14 +673,18 @@ def main(a):
         while True:
             p = call(c, "/listen?who=" + urllib.parse.quote(a[1]))["prompt"]
             if p: return print(p)
-    url = f"http://localhost:{c['port']}/"
-    try: s = make_server(c, DATA)
-    except OSError: webbrowser.open(url); return print(f"已經開著了：{url}")
-    threading.Thread(target=s.room.watch, args=(CONFIG,), daemon=True).start()
+    DATA.mkdir(parents=True, exist_ok=True)
+    if mine(door(c)): url = f"http://localhost:{door(c)}/"; webbrowser.open(url); return print(f"已經開著了：{url}")
+    for port in range(c["port"], c["port"] + 20):
+        try: s = make_server(c, DATA, port, CONFIG); break
+        except OSError: print(f"{port}有別的程式在用，換下一個。", flush=True)
+    else: sys.exit("找不到空的號碼，改config.json的port再試一次。")
+    write_file(DATA / "port", str(port)); url = f"http://localhost:{port}/"
+    threading.Thread(target=s.room.watch, daemon=True).start()
     threading.Timer(0.5, webbrowser.open, [url]).start()
     print(f"開好了：{url}　（這個視窗要留著，按Ctrl+C關掉）", flush=True)
     try: s.serve_forever()
-    except KeyboardInterrupt: print()
+    except KeyboardInterrupt: s.room.halt(); print()
 
 
 if __name__ == "__main__": main(sys.argv[1:])

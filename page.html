@@ -36,24 +36,39 @@ textarea{width:100%;resize:none;border:0;background:var(--field);color:var(--ink
 .doc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 11px;align-items:center;max-width:100%;padding:9px 14px;border-radius:14px;background:var(--bub);text-align:left;white-space:normal}.doc b{grid-row:1/3;font-size:13px;color:var(--at)}.doc span{overflow-wrap:anywhere;line-height:1.4}.doc em{font-style:normal;font-size:13px;color:var(--mute)}
 #re,.one{display:flex;align-items:center;gap:9px;background:var(--field);border-radius:10px;padding:4px 4px 4px 11px;font-size:14px;line-height:1.4;margin-bottom:6px}#re{border-left:3px solid var(--at)}#re span,.one span{flex:1;overflow-wrap:anywhere}#fs{max-height:32vh;overflow-y:auto}.one img{width:38px;height:38px;border-radius:7px;object-fit:cover}.no{border:0;background:none;min-width:44px;min-height:44px;padding:0;font-size:20px;color:var(--mute)}
 #big{position:fixed;inset:0;z-index:9;display:grid;place-items:center;border:0;border-radius:0;background:rgba(0,0,0,.88);padding:16px;cursor:zoom-out}#big img{max-width:100%;max-height:calc(100dvh - 32px);object-fit:contain}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:5px}.top h1{flex:1;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plus i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1.5px dashed var(--mute);color:var(--mute);font:22px/1 system-ui;flex:none}
+#none{align-self:center;text-align:center;background:var(--bar);border-radius:16px;padding:22px 26px;margin-top:9vh;max-width:360px}#none p{margin:0 0 14px}
+dialog{width:min(520px,calc(100vw - 20px));max-height:min(720px,calc(100dvh - 24px));padding:0;border:0;border-radius:18px;background:var(--bar);color:var(--ink);box-shadow:0 18px 60px #0006;overflow:hidden}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:rgba(15,25,38,.55)}
+dialog header{display:flex;align-items:center;gap:8px;border:0;padding:14px 10px 6px 20px}dialog h2{flex:1;font-size:18px;font-weight:600;margin:0}.in2{padding:4px 20px}.scroll{flex:1;overflow-y:auto;padding:4px 12px 8px;overscroll-behavior:contain}
+.end{display:flex;align-items:center;gap:9px;padding:10px 20px 16px;border-top:1px solid var(--line)}.end p{flex:1;margin:0;font-size:14px;line-height:1.4;color:var(--mute);overflow-wrap:anywhere}.bad{color:light-dark(#b3261e,#ff9c94)!important}button:disabled{opacity:.5;cursor:default}
+dialog input[type=text],dialog input[type=search]{width:100%;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:11px;padding:9px 14px;font:inherit;min-height:44px}dialog textarea{border:1px solid var(--line);border-radius:11px;padding:9px 14px}
+.l{display:flex;align-items:center;gap:12px;width:100%;padding:7px 8px;border-radius:12px;border:0;background:none;text-align:left;white-space:normal;min-height:52px}label.l{cursor:pointer}label.l:hover,button.l:hover{background:var(--field)}
+.l img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none}.l span{flex:1;line-height:1.35;overflow-wrap:anywhere}.l small{display:block;font-size:13px;color:var(--mute)}.l input{width:21px;height:21px;accent-color:#1a8a3d;flex:none}.l.no2{opacity:.5}
+.h{font-size:13px;color:var(--mute);padding:12px 8px 3px}.tabs{display:flex;gap:4px;margin:10px 20px 0;padding:3px;background:var(--field);border-radius:11px}.tabs button{flex:1;border:0;background:none;color:var(--mute);padding:6px 4px;border-radius:9px}.tabs button[aria-pressed=true]{background:var(--bub);color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0002}.tabs small{margin-left:5px;font-weight:400;color:var(--mute)}
+.new{display:flex;flex-wrap:wrap;gap:8px;padding:10px 20px 4px;align-items:center;font-size:14px;color:var(--mute)}
+.fld{display:block;font-size:14px;color:var(--mute);margin:12px 0 5px}.looks{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.looks button.c1{padding:2px;border:2px solid transparent;border-radius:50%;background:none;min-height:0;line-height:0}.looks .c1 img{width:42px;height:42px;border-radius:50%;object-fit:cover}.looks .c1[aria-pressed=true]{border-color:#1a8a3d}
 body.drop footer{outline:3px dashed var(--at);outline-offset:-6px}
-@media(max-width:600px){header{padding:9px 12px}.ps{gap:13px}main{padding:8px 10px}.r span{display:none}.r{gap:6px}.r button,.r select{padding:6px 10px}.r .go{margin-left:auto}footer{padding:9px 10px 11px}}
+@media(max-width:600px){header{padding:9px 12px}.ps{gap:13px}main{padding:8px 10px}.r span{display:none}.r{gap:6px}.r button,.r select{padding:6px 10px}.r .go{margin-left:auto}.l{gap:9px}.l button{padding:6px 10px}footer{padding:9px 10px 11px}}
 </style></head><body>
-<header><h1><span id="title"></span><small id="count"></small></h1><div class="ps" id="ps"></div></header>
+<header><div class="top"><h1><span id="title"></span><small id="count"></small></h1><button type="button" id="who">成員</button></div><div class="ps" id="ps"></div></header>
 <div id="note" role="status" hidden></div>
 <main id="main"><div class="in" id="list"></div></main>
 <div style="padding:0 16px"><div id="busy" aria-live="polite"></div></div>
 <footer><form id="f"><div id="pick" hidden></div><div id="re" hidden></div><div id="fs" hidden></div><textarea id="t" rows="2" placeholder="輸入訊息，打@可以指定誰回" aria-label="訊息"></textarea>
 <div class="r"><button type="button" id="add">照片、檔案</button><input type="file" id="file" multiple hidden><span>沒有@誰，在線上的都會回</span><select id="n" aria-label="聊幾輪"><option value="1">1輪</option><option value="2" selected>2輪</option><option value="3">3輪</option><option value="5">5輪</option></select><button type="button" id="a">讓大家自己聊</button><button class="go">送出</button></div></form></footer>
+<dialog id="D1" aria-labelledby="h1"><header><h2 id="h1">成員</h2><button type="button" class="no" data-x aria-label="關閉">×</button></header><div class="in2"><label class="fld" for="tt" style="margin-top:0">群組名稱</label><input type="text" id="tt" maxlength="40"></div><div class="scroll" id="L1"></div><div class="end"><p id="e1" role="status"></p><button type="button" class="go" id="plus1">＋加人</button></div></dialog>
+<dialog id="D2" aria-labelledby="h2"><header><h2 id="h2">加人</h2><button type="button" class="no" data-x aria-label="關閉">×</button></header><div class="in2"><input type="search" id="q" placeholder="搜尋對話名稱" aria-label="搜尋對話名稱" autocomplete="off"></div><div class="tabs" id="tabs"></div><div class="new" id="apps"></div><div class="scroll" id="L2"></div><div class="end"><p id="e2" role="status"></p><button type="button" class="go" id="join" disabled>加入</button></div></dialog>
+<dialog id="D3" aria-labelledby="h3"><form id="g" style="margin:0;max-width:none;display:contents"><header><h2 id="h3"></h2><button type="button" class="no" data-x aria-label="關閉">×</button></header><div class="scroll" style="padding:0 20px 14px"><label class="fld" for="nm">名字</label><input type="text" id="nm" maxlength="16" autocomplete="off"><label class="fld" for="ab">個性、角色（可以不填）</label><textarea id="ab" rows="3" maxlength="2000" placeholder="例如：話少，先講結論。"></textarea><div class="fld">頭像</div><div class="looks" id="looks"></div><input type="file" id="ff" accept="image/*" hidden></div><div class="end"><p id="e3" role="status"></p><button class="go" id="ok"></button></div></form></dialog>
 <script>
 const I=__INFO__,$=i=>document.getElementById(i),T=$("t"),HD={"Content-Type":"application/json","X-Key":I.key};
-let N=[],MS=[],AT=/(?!)/,PS={},sig="",last=0,prev="",day="",auto=false,mine=[],byI=new Map(),cur=0,opts=[],re=null,files=[],stay=0;
+let N=[],MS=[],OUT=[],AT=/(?!)/,PS={},sig="",sig2="",run=null,last=0,prev="",day="",auto=false,mine=[],byI=new Map(),cur=0,opts=[],re=null,files=[],stay=0;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},btn=(c,x,f)=>{const b=el("button",c,x);b.type="button";b.onclick=f;return b};
 const cut=(s,n)=>{s=String(s).replace(/\*\*/g,"").replace(/\s+/g," ");return s.length>n?s.slice(0,n)+"…":s},size=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
 /* 沒放頭像的，就畫一隻貓給他 */
 const FUR=["#2f3136","#d98a3d","#8d949c","#b9855a","#5f6f8a","#c9a66b"];
-const cat=(n,c)=>{const f=/^#[0-9a-f]{3,8}$/i.test(c)?c:FUR[[...n].reduce((s,x)=>s+x.codePointAt(0),0)%FUR.length];return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#f4e7cf"/><path d="M17 45 20 15 36 27h8L60 15l3 30z" fill="${f}"/><ellipse cx="40" cy="47" rx="26" ry="23" fill="${f}"/><path d="m24 22 2 10 7-4zM56 22l-2 10-7-4z" fill="#eaa9a0"/><ellipse cx="30" cy="45" rx="5" ry="6" fill="#ffe27a"/><ellipse cx="50" cy="45" rx="5" ry="6" fill="#ffe27a"/><ellipse cx="30" cy="45" rx="2" ry="5" fill="#1c1f23"/><ellipse cx="50" cy="45" rx="2" ry="5" fill="#1c1f23"/><ellipse cx="40" cy="58" rx="10" ry="7" fill="#fff"/><path d="m37 53h6l-3 4z" fill="#d9776c"/><path d="M40 57v2m0 0q-3 4-6 1m6-1q3 4 6 1" stroke="#1c1f23" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`)};
-const pic=n=>{const m=MS.find(m=>m.name===n)||{},i=el("img");i.alt="";i.src=cat(n,m.color);if(m.face)blob("/face?who="+encodeURIComponent(n)).then(u=>i.src=u).catch(()=>{});return i};
+const cat=(n,c)=>{const f=/^#[0-9a-f]{3,8}$/i.test(c)?c:FUR[[...n.replace(/[\s@＠]+/g,"").slice(0,16)].reduce((s,x)=>s+x.codePointAt(0),0)%FUR.length];return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#f4e7cf"/><path d="M17 45 20 15 36 27h8L60 15l3 30z" fill="${f}"/><ellipse cx="40" cy="47" rx="26" ry="23" fill="${f}"/><path d="m24 22 2 10 7-4zM56 22l-2 10-7-4z" fill="#eaa9a0"/><ellipse cx="30" cy="45" rx="5" ry="6" fill="#ffe27a"/><ellipse cx="50" cy="45" rx="5" ry="6" fill="#ffe27a"/><ellipse cx="30" cy="45" rx="2" ry="5" fill="#1c1f23"/><ellipse cx="50" cy="45" rx="2" ry="5" fill="#1c1f23"/><ellipse cx="40" cy="58" rx="10" ry="7" fill="#fff"/><path d="m37 53h6l-3 4z" fill="#d9776c"/><path d="M40 57v2m0 0q-3 4-6 1m6-1q3 4 6 1" stroke="#1c1f23" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`)};
+const pic=n=>{const m=MS.find(m=>m.name===n)||OUT.find(m=>m.name===n)||{},i=el("img");i.alt="";i.src=cat(n,m.color);if(m.face)blob("/face?who="+encodeURIComponent(n)+"&v="+m.face).then(u=>i.src=u).catch(()=>{});return i};
 const URLS={},blob=p=>URLS[p]??=fetch(p,{headers:HD}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{delete URLS[p];throw e});
 async function post(p,b){try{const r=await fetch(p,{method:"POST",headers:HD,body:JSON.stringify(b)});return{ok:r.ok,...await r.json()}}catch(e){return{ok:false,error:"連不上群組，字還在，等一下再送。"}}}
 function tip(t){$("note").hidden=!t;$("note").textContent=t||"";stay=t?Date.now()+8000:0}
@@ -61,7 +76,55 @@ function call(n){if(!T.value.includes("@"+n)){const c=T.selectionStart,a=T.value
 const tap=(e,n)=>{e.classList.add("tap");e.title="@"+n;e.onclick=()=>call(n);return e};
 function people(title){document.title=$("title").textContent=title;N=MS.map(m=>m.name);$("count").textContent="("+(N.length+1)+")";PS={};$("ps").replaceChildren();
  for(const n of N){const s=el("span","",n),e=el("em"),b=btn("p",null,()=>call(n));b.title="@"+n;s.append(e);b.append(pic(n),s);$("ps").append(b);PS[n]=[b,e]}
+ {const b=btn("p plus",null,openAdd);b.append(el("i","","+"),"加人");$("ps").append(b)}
+ $("none")?.remove();if(!N.length){const d=el("div");d.id="none";d.append(el("p","","群組裡還沒有AI。把你平常在用的對話拉進來，或開一個新的。"),btn("go","＋加人",openAdd));$("list").append(d)}
  AT=N.length?new RegExp("([@＠](?:"+[...N].sort((a,b)=>b.length-a.length).map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+"))"):/(?!)/}
+
+/* ── 組群組 ── */
+const say=(i,t,bad=true)=>{$(i).textContent=t||"";$(i).classList.toggle("bad",!!t&&bad)},shut=d=>{if($(d).open)$(d).close()};
+for(const d of document.querySelectorAll("dialog")){d.querySelector("[data-x]").onclick=()=>d.close();d.addEventListener("pointerdown",e=>{if(e.target===d)d.close()})}
+const ST={on:"在線上",rest:"休息中",off:"離線"},line2=(pic1,name,sub,...more)=>{const t=el("span","",name);t.append(el("small","",sub));return[pic1,t,...more]};
+const img=(n,c)=>{const i=el("img");i.alt="";i.src=cat(n,c);return i};
+let kickAsk="";
+function openList(){kickAsk="";say("e1");$("tt").value=$("title").textContent;list();if(!$("D1").open)$("D1").showModal()}
+function list(){const L=$("L1");L.replaceChildren();
+ for(const m of MS){const d=el("div","l"),sure=kickAsk===m.name;
+  const k=btn(sure?"bad":"",sure?"確定踢出去":"踢出去",async()=>{if(!sure){kickAsk=m.name;return list()}k.disabled=true;const r=await post("/kick",{who:m.name});kickAsk="";if(!r.ok){say("e1",r.error);return list()}MS=MS.filter(x=>x!==m);list();say("e1",m.name+"離開了，原本的對話還在。",false)});
+  d.append(...line2(pic(m.name),m.name,[m.app||(m.status==="on"?ST.on:""),m.kind,m.status==="on"?"":ST[m.status]].filter(Boolean).join("・"),btn("","編輯",()=>openForm(m)),k));L.append(d)}
+ if(!MS.length)L.append(el("div","h","還沒有人。"))}
+$("who").onclick=openList;
+$("tt").onchange=async()=>{const t=$("tt").value.trim();if(!t||t===$("title").textContent)return;const r=await post("/title",{text:t});say("e1",r.ok?"群組名稱改好了。":r.error,!r.ok)};
+$("tt").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229)$("tt").blur()};
+
+/* 加人：勾幾個就一次進來幾個 */
+let want=new Map(),ask=0,wait;
+function openAdd(){want.clear();$("q").value="";shut("D1");$("apps").replaceChildren();$("tabs").replaceChildren();$("L2").replaceChildren(el("div","h","找對話…"));tally();$("D2").showModal();find()}
+function tally(){$("join").disabled=!want.size;$("join").textContent=want.size?"加入"+want.size+"個":"加入";say("e2",[...want.values()].map(x=>x.name).join("、"),false)}
+async function find(){const me=++ask,q=$("q").value.trim();let d;try{const r=await fetch("/choices?q="+encodeURIComponent(q),{headers:HD});if(!r.ok)throw 0;d=await r.json()}catch(e){if(me===ask)say("e2","連不上群組，等一下再試。");return}if(me!==ask)return;
+ found={d,q};if(q&&!count(tab))tab=(TABS.find(([a])=>count(a))||[tab])[0];drawAdd()}
+/* 一家一頁，搜尋時三頁都找，那頁沒有就換到有的那頁 */
+const TABS=[["Claude Code","Claude"],["Codex","Codex"],["Antigravity","Antigravity"]];let tab=TABS[0][0],found=null;
+const mine2=(a,L)=>L.filter(x=>(x.app||TABS[0][0])===a),count=a=>mine2(a,found.d.out).length+mine2(a,found.d.sessions).length;
+function drawAdd(){const {d,q}=found,L=$("L2"),out=mine2(tab,d.out),here=mine2(tab,d.sessions);L.replaceChildren();L.scrollTop=0;
+ $("tabs").replaceChildren(...TABS.filter(([a])=>count(a)||d.apps.some(x=>x[1]===a)).map(([a,n])=>{const b=btn("",n,()=>{tab=a;drawAdd()});b.append(el("small","",count(a)));b.setAttribute("aria-pressed",a===tab);return b}));
+ $("apps").replaceChildren(...d.apps.filter(x=>x[1]===tab).map(([k,n])=>btn("","＋開一個新的"+n,()=>openForm(null,k,n))));
+ const row=(key,x,sub,off)=>{const l=el("label","l"+(off?" no2":"")),c=el("input");c.type="checkbox";c.checked=want.has(key);c.disabled=!!off;c.onchange=()=>{c.checked?want.set(key,x):want.delete(key);tally()};l.append(...line2(img(x.name,x.color),x.name,sub,c));L.append(l)};
+ if(out.length)L.append(el("div","h","以前在群組裡"));for(const x of out)row("out:"+x.name,{...x,back:true},[x.kind,x.own?"自己上線":""].filter(Boolean).join("・")||"以前來過");
+ for(const w of new Set(here.map(x=>x.where))){L.append(el("div","h",w?w+"上的對話":"這台電腦上的對話。分身記得以前的事，但在群組聊的不會寫回原本那個。"));
+  for(const x of here.filter(x=>x.where===w))row(x.id,x,[x.time,x.note||(x.busy?"正在忙，等它停下來":x.open?"進來的是分身":"")].filter(Boolean).join("・"),x.busy||x.note)}
+ if(d.more)L.append(el("div","h","還有"+d.more+"個，打名稱找比較快。"));
+ if(!out.length&&!here.length)L.append(el("div","h",q?"沒有叫這個名字的。只找得到這台電腦上的對話。":"這台電腦上還沒有對話，可以開一個新的。"))}
+$("q").oninput=()=>{clearTimeout(wait);wait=setTimeout(find,200)};$("plus1").onclick=openAdd;
+$("join").onclick=async()=>{const v=[...want.values()];$("join").disabled=true;const r=await post("/join",{ids:v.filter(x=>!x.back).map(x=>x.id),back:v.filter(x=>x.back).map(x=>x.name)});if(!r.ok){tally();return say("e2",r.error)}shut("D2");stick=true};
+
+/* 開新的、改成員，同一張表 */
+let form={};
+function openForm(m,app,label){form={who:m?.name,app,color:m?.color||(m?"":FUR[MS.length%FUR.length]),file:"",keep:!!m?.face,src:""};$("h3").textContent=m?"編輯"+m.name:"開新的"+label;$("ok").textContent=m?"存起來":"加入";$("nm").value=m?.name||["小黑","小橘","小灰","小虎","小藍","小花"].find(n=>!N.includes(n))||"";$("ab").value=m?.about||"";say("e3");looks();$("ok").disabled=false;$("D3").showModal()}
+function looks(){const box=$("looks"),one=(i,on,t,f)=>{const b=btn("c1",null,f);b.append(i);b.setAttribute("aria-pressed",on);b.setAttribute("aria-label",t);box.append(b)};box.replaceChildren();const photo=form.src||form.keep;
+ if(photo){const i=form.src?el("img"):pic(form.who);if(form.src){i.src=form.src;i.alt=""}one(i,true,"現在的照片",()=>{})}
+ FUR.forEach((c,k)=>one(img("",c),!photo&&form.color===c,"第"+(k+1)+"種貓",()=>{Object.assign(form,{color:c,file:"",src:"",keep:false});looks()}));box.append(btn("","用照片",()=>$("ff").click()))}
+$("ff").onchange=async e=>{const f0=e.target.files[0];e.target.value="";if(!f0)return;say("e3","照片傳送中…",false);try{const f=await shrink(f0),r=await fetch("/upload",{method:"POST",headers:{"X-Key":I.key,"X-Name":encodeURIComponent(f.name||"照片.png")},body:f}),d=await r.json();if(!r.ok)throw d.error;if(!d.pic)throw"頭像要用照片。";Object.assign(form,{file:d.id,src:await blob("/file/"+d.id)});say("e3");looks()}catch(x){say("e3",typeof x==="string"?x:"照片沒傳成，再試一次。")}};
+$("g").onsubmit=async e=>{e.preventDefault();$("ok").disabled=true;const b={name:$("nm").value.trim(),about:$("ab").value.trim(),color:form.keep&&!form.file?"":form.color,file:form.file},r=await post(form.who?"/edit":"/hire",form.who?{who:form.who,...b}:{app:form.app,...b});$("ok").disabled=false;if(!r.ok)return say("e3",r.error);shut("D3");shut("D2");if(form.who)say("e1","改好了。",false);else stick=true};
 
 /* ── 一則訊息 ── */
 function body(x){const b=el("div","b");x.split(AT).forEach((s,i)=>{if(i%2)return b.append(N.includes(s.slice(1))?tap(el("u","",s),s.slice(1)):s);s.split(/\*\*([^*\n]+)\*\*/).forEach((y,j)=>b.append(j%2?el("strong","",y):y))});return b}
@@ -72,7 +135,10 @@ function cell(m){const c=el("div","c");if(m.re){const q=btn("q",null,()=>{const 
  for(const x of m.files||[])c.append(att(x));if(m.text)c.append(body(m.text));return c}
 function side(c,x,m,me){if(!m.re)return me?[x,c]:[c,x];const k=el("div","k"),b=c.lastChild;c.append(k);k.append(...(me?[x,b]:[b,x]));return [c]} /* 有引用時，時間貼著自己那句，不貼著引用框 */
 function put(m){if(m.kind==="skip")return;const L=$("list"),[d,h]=m.t.split(" ");if(d!==day){day=d;prev="";L.append(el("div","s",+d.slice(5,7)+"月"+ +d.slice(8)+"日"))}
- if(m.kind==="sys"){L.append(el("div","s",m.text));prev="";return}
+ if(m.kind==="sys"){const j=/^(.+)(加入|離開)群組。$/.exec(m.text); /* 連著好幾個人進出，併成一行 */
+  if(j&&run&&run.how===j[2]&&run.e===L.lastChild){run.who=run.who.filter(n=>n!==j[1]).concat(j[1]);run.e.textContent=run.who.join("、")+j[2]+"群組。"}
+  else{const e=el("div","s",m.text);L.append(e);run=j?{how:j[2],who:[j[1]],e}:null}
+  prev="";return}
  const x=el("div","x"),back=btn("back","回覆",()=>reply(m)),w=el("div","w");back.setAttribute("aria-label","回覆"+m.who+"這句");x.append(back);let row=w;
  if(m.who===I.me){const rd=el("div","rd");x.append(rd,el("time","",h.slice(0,5)));w.className="w me";w.append(...side(cell(m),x,m,true));mine.push([m.i,rd])}
  else{x.append(el("time","",h.slice(0,5)));w.append(...side(cell(m),x,m,false));row=el("div","m"+(prev===m.who?" same":""));row.append(tap(pic(m.who),m.who),tap(el("div","n",m.who),m.who),w)}
@@ -83,7 +149,7 @@ let stick=true,top0=0,hand=0;const M=$("main"),bottom=()=>{if(stick)M.scrollTop=
 for(const k of ["wheel","touchmove","pointerdown","keydown"])M.addEventListener(k,()=>hand=Date.now(),{passive:true}); /* 自己捲的才算，視窗變大變小不算 */
 M.tabIndex=-1;M.addEventListener("scroll",()=>{const y=M.scrollTop;if(M.scrollHeight-y-M.clientHeight<60)stick=true;else if(y<top0-2&&Date.now()-hand<3000)stick=false;top0=y},{passive:true});
 {const ro=new ResizeObserver(bottom);ro.observe(M);ro.observe($("list"))}
-async function poll(){try{const r=await fetch("/messages?after="+last,{headers:HD});if(!r.ok)throw 0;const d=await r.json(),g=JSON.stringify([d.title,d.members.map(m=>[m.name,m.color,m.face])]);MS=d.members;if(g!==sig){sig=g;people(d.title)}
+async function poll(){try{const r=await fetch("/messages?after="+last,{headers:HD});if(!r.ok)throw 0;const d=await r.json(),g=JSON.stringify([d.title,d.members.map(m=>[m.name,m.color,m.face])]),g2=JSON.stringify(d.members);MS=d.members;OUT=d.gone||[];if(g!==sig){sig=g;people(d.title)}if(g2!==sig2){sig2=g2;if($("D1").open&&!kickAsk)list()}
  for(const m of d.msgs){put(m);last=m.i}
  for(const m of MS){const [b,e]=PS[m.name];b.classList.toggle("off",m.status!=="on");e.textContent={on:"在線上",rest:"休息中",off:"離線"}[m.status]}
  for(const [i,rd] of mine.slice(-30)){const k=N.filter(n=>d.seen[n]>=i&&d.since[n]<i).length;rd.textContent=k?"已讀 "+k:""}
